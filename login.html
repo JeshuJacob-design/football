@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login / Signup</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.box {
+    background: rgba(255,255,255,0.1);
+    padding: 40px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    width: 320px;
+    text-align: center;
+    color: white;
+}
+
+h2 { margin-bottom: 20px; }
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #00c853;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.toggle {
+    margin-top: 10px;
+    cursor: pointer;
+    color: #90caf9;
+}
+
+.error {
+    color: #ff5252;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2 id="title">Login</h2>
+
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+
+    <button onclick="submitForm()">Login</button>
+
+    <p class="toggle" onclick="toggleMode()">Don't have account? Signup</p>
+    <p class="error" id="error"></p>
+</div>
+
+<script>
+let isLogin = true;
+
+function toggleMode() {
+    isLogin = !isLogin;
+    document.getElementById("title").innerText = isLogin ? "Login" : "Signup";
+    document.querySelector("button").innerText = isLogin ? "Login" : "Signup";
+    document.querySelector(".toggle").innerText = isLogin 
+        ? "Don't have account? Signup" 
+        : "Already have account? Login";
+}
+
+function submitForm() {
+    let user = document.getElementById("username").value.trim();
+    let pass = document.getElementById("password").value;
+
+    if(!user || !pass) {
+        return showError("Fill all fields");
+    }
+
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+
+    if(isLogin) {
+        // LOGIN
+        if(users[user] && users[user] === pass) {
+            localStorage.setItem("loggedIn", "true");
+            localStorage.setItem("currentUser", user);
+            window.location.href = "football.html";
+        } else {
+            showError("Invalid username or password");
+        }
+    } else {
+        // SIGNUP
+        if(users[user]) {
+            showError("User already exists");
+        } else {
+            users[user] = pass;
+            localStorage.setItem("users", JSON.stringify(users));
+            showError("Signup successful! Please login.", "lightgreen");
+            toggleMode();
+        }
+    }
+}
+
+function showError(msg, color="#ff5252") {
+    let err = document.getElementById("error");
+    err.style.color = color;
+    err.innerText = msg;
+}
+
+// AUTO LOGIN
+if(localStorage.getItem("loggedIn") === "true") {
+    window.location.href = "football.html";
+}
+</script>
+
+</body>
+</html>

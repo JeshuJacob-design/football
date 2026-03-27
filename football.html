@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Tracker</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    margin: 0;
+    color: #fff;
+    transition: 0.3s;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: rgba(0,0,0,0.3);
+}
+
+.icons button {
+    margin-left: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #00c853;
+    color: white;
+    cursor: pointer;
+}
+
+.container {
+    padding: 20px;
+    max-width: 1100px;
+    margin: auto;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    width: 150px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    color: black;
+    border-radius: 10px;
+}
+
+th {
+    background: #0d47a1;
+    color: white;
+    padding: 10px;
+}
+
+td {
+    padding: 10px;
+    text-align: center;
+}
+
+tr:nth-child(even) { background: #f2f2f2; }
+
+.delete-btn {
+    background: red;
+    color: white;
+}
+
+/* MODAL */
+.modal {
+    display: none;
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    color: black;
+    width: 90%;
+    max-width: 600px;
+}
+
+/* LIGHT MODE */
+.light-mode {
+    background: #f5f5f5;
+    color: #111;
+}
+
+.light-mode header {
+    background: #fff;
+    color: #111;
+}
+
+.light-mode table {
+    background: #fff;
+    color: #111;
+}
+
+.light-mode th {
+    background: #1976d2;
+}
+
+.light-mode tr:nth-child(even) {
+    background: #f9f9f9;
+}
+
+.light-mode .modal-content {
+    background: #fff;
+    color: #111;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>⚽ Welcome, <span id="user"></span></h2>
+    <div class="icons">
+        <button onclick="toggleTheme()" id="themeBtn">🌙</button>
+        <button onclick="openRanking()">🏆</button>
+        <button onclick="openChart()">📊</button>
+        <button onclick="logout()">🚪</button>
+    </div>
+</header>
+
+<div class="container">
+
+<div class="controls">
+    <input type="text" id="name" placeholder="Name">
+    <input type="number" id="matches" placeholder="Matches">
+    <input type="number" id="goals" placeholder="Goals">
+    <input type="number" id="assists" placeholder="Assists">
+    <input type="number" id="saves" placeholder="Saves">
+    <button onclick="addPlayer()">Add</button>
+</div>
+
+<table id="table">
+<thead>
+<tr>
+<th>Name</th>
+<th>Matches</th>
+<th>Goals</th>
+<th>Assists</th>
+<th>Saves</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+<!-- RANKING -->
+<div class="modal" id="rankingModal">
+<div class="modal-content">
+<span onclick="closeModal('rankingModal')" style="float:right;cursor:pointer;">&times;</span>
+<h2>🏆 Top Scorers</h2>
+<ul id="rankingList"></ul>
+</div>
+</div>
+
+<!-- CHART -->
+<div class="modal" id="chartModal">
+<div class="modal-content">
+<span onclick="closeModal('chartModal')" style="float:right;cursor:pointer;">&times;</span>
+<h2>📊 Goals Chart</h2>
+<canvas id="chart"></canvas>
+</div>
+</div>
+
+<script>
+
+// 🔐 PROTECT PAGE
+if(localStorage.getItem("loggedIn") !== "true") {
+    window.location.href = "login.html";
+}
+
+// 👤 SHOW USER
+document.getElementById("user").innerText = localStorage.getItem("currentUser");
+
+// 🚪 LOGOUT
+function logout() {
+    localStorage.removeItem("loggedIn");
+    window.location.href = "login.html";
+}
+
+let players = [];
+
+function addPlayer() {
+    let name = getVal("name");
+    let matches = getNum("matches");
+    let goals = getNum("goals");
+    let assists = getNum("assists");
+    let saves = getNum("saves");
+
+    if(!name) return alert("Enter name");
+
+    players.push({name, matches, goals, assists, saves});
+    renderTable();
+}
+
+function renderTable() {
+    let tbody = document.querySelector("#table tbody");
+    tbody.innerHTML = "";
+
+    players.forEach((p, i) => {
+        tbody.innerHTML += `
+        <tr>
+            <td>${p.name}</td>
+            <td>${p.matches}</td>
+            <td>${p.goals}</td>
+            <td>${p.assists}</td>
+            <td>${p.saves}</td>
+            <td><button class="delete-btn" onclick="deletePlayer(${i})">Delete</button></td>
+        </tr>`;
+    });
+}
+
+function deletePlayer(i) {
+    players.splice(i,1);
+    renderTable();
+}
+
+function openRanking() {
+    let sorted = [...players].sort((a,b)=>b.goals-a.goals);
+    let list = document.getElementById("rankingList");
+    list.innerHTML = "";
+
+    sorted.forEach((p, i) => {
+        list.innerHTML += `<li>#${i+1} ${p.name} - ${p.goals} goals</li>`;
+    });
+
+    document.getElementById("rankingModal").style.display = "flex";
+}
+
+function openChart() {
+    let ctx = document.getElementById("chart");
+
+    let names = players.map(p=>p.name);
+    let goals = players.map(p=>p.goals);
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: names,
+            datasets: [{
+                label: 'Goals',
+                data: goals
+            }]
+        }
+    });
+
+    document.getElementById("chartModal").style.display = "flex";
+}
+
+function closeModal(id) {
+    document.getElementById(id).style.display = "none";
+}
+
+function getVal(id) {
+    let v = document.getElementById(id).value;
+    document.getElementById(id).value = "";
+    return v;
+}
+
+function getNum(id) {
+    let v = document.getElementById(id).value;
+    document.getElementById(id).value = "";
+    return Number(v) || 0;
+}
+
+// 🌙☀️ THEME
+function toggleTheme() {
+    document.body.classList.toggle("light-mode");
+    let btn = document.getElementById("themeBtn");
+
+    if(document.body.classList.contains("light-mode")) {
+        btn.innerText = "☀️";
+        localStorage.setItem("theme", "light");
+    } else {
+        btn.innerText = "🌙";
+        localStorage.setItem("theme", "dark");
+    }
+}
+
+window.onload = function() {
+    let savedTheme = localStorage.getItem("theme");
+
+    if(savedTheme === "light") {
+        document.body.classList.add("light-mode");
+        document.getElementById("themeBtn").innerText = "☀️";
+    }
+};
+
+</script>
+
+</body>
+</html>
